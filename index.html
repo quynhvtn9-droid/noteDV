@@ -2,8 +2,8 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Triển khai – Kiểm soát dịch vụ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Triển khai – KS dịch vụ (Ghi chú popup v2)</title>
 <style>
 :root{--or:#F05423;--bd:#cdcdcd;--gray:#e5e5e5;--txt:#2b2b2b;--red:#e8412c;--green:#5fa81e}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -82,7 +82,127 @@ textarea{width:100%;border:1.5px solid var(--bd);border-radius:7px;font:inherit;
 .radio.s{font-size:14px}
 .sub .selw .sel{font-size:14px}
 .sub3{grid-template-columns:1fr 1fr 1fr}
+</style><style>
+/* ---- Ô tóm tắt ghi chú trên màn chính ---- */
+.note-tile{border:1.5px solid var(--bd);border-radius:10px;background:#fff;cursor:pointer;margin-bottom:6px;transition:.15s}
+.note-tile:active{background:#fff5f1}
+.note-tile.empty{border-style:dashed;border-color:#f3a589;background:#fff8f5}
+.note-tile.draft{border-style:solid;border-color:#f0b429;background:#fffaf0}
+.note-tile.miss{border-color:var(--red);box-shadow:0 0 0 3px rgba(232,65,44,.15)}
+.nt-empty{display:flex;align-items:center;gap:12px;padding:14px 12px;min-height:64px}
+.nt-ico{width:38px;height:38px;border-radius:50%;background:var(--or);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.draft .nt-ico{background:#f0b429}
+.nt-empty b{display:block;font-size:15.5px;color:var(--or);font-weight:600}
+.draft .nt-empty b{color:#a86b00}
+.nt-empty span{font-size:13px;color:#888}
+.nt-arrow{margin-left:auto;font-size:30px;color:var(--or);line-height:1}
+.nt-full{display:none;padding:11px 12px}
+.note-tile:not(.empty) .nt-empty{display:none}
+.note-tile:not(.empty) .nt-full{display:block}
+.nt-top{display:flex;align-items:center;gap:8px}
+.nt-ks{background:#fde6dd;color:var(--or);font-weight:700;font-size:13px;padding:3px 9px;border-radius:20px}
+.nt-prog b{font-size:13px;padding:3px 9px;border-radius:20px}
+.nt-prog .ok{background:#e6f4dc;color:#3f8a12}
+.nt-prog .zero{background:#f0f0f0;color:#999}
+.nt-prog .bad{background:#fde3df;color:var(--red)}
+.nt-edit{margin-left:auto;color:var(--or);font-weight:600;font-size:14.5px;padding:4px 0 4px 12px}
+.nt-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.nt-chips:empty{display:none}
+.nt-chips span{font-size:12.5px;color:var(--red);border:1px solid #f4b3aa;background:#fff;border-radius:6px;padding:2px 7px}
+.nt-preview{margin-top:8px;font-size:12.5px;line-height:17px;color:#666;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;border-top:1px dashed #ddd;padding-top:7px}
+
+/* ---- Popup dạng bottom sheet ---- */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.ov.show{opacity:1;pointer-events:auto}
+.sheet{width:430px;max-width:100%;height:95vh;height:95dvh;background:#f6f6f6;border-radius:18px 18px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden}
+.ov.show .sheet{transform:none}
+.sh-handle{width:40px;height:5px;border-radius:3px;background:#d0d0d0;margin:8px auto 2px}
+.sh-head{display:flex;align-items:center;padding:4px 10px 8px 16px;background:#f6f6f6}
+.sh-title{flex:1;font-size:17px;font-weight:700}
+.sh-title small{display:block;font-size:13px;font-weight:400;color:#777;margin-top:1px}
+.sh-x{width:44px;height:44px;border-radius:50%;border:none;background:transparent;font-size:17px;color:#555;cursor:pointer}
+.sh-x:active{background:#e6e6e6}
+.sh-bar{height:4px;background:#e6e6e6}
+.sh-bar i{display:block;height:100%;width:0;background:var(--green);transition:width .25s}
+.nav{display:flex;gap:6px;padding:8px 12px;background:#fff;border-bottom:1px solid #e8e8e8}
+.nav button{flex:1;border:none;background:#f1f1f1;border-radius:20px;height:36px;font:500 13px Roboto,Arial,sans-serif;color:#555;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.nav button.on{background:#fde6dd;color:var(--or);font-weight:700}
+.nav em{font-style:normal;font-size:11px;background:rgba(0,0,0,.08);border-radius:10px;padding:1px 6px;color:#555}
+.nav em.ok{background:#5fa81e;color:#fff}
+.nav em.bad{background:var(--red);color:#fff}
+.sh-body{flex:1;overflow-y:auto;padding:10px 12px 24px;-webkit-overflow-scrolling:touch;position:relative;scroll-behavior:smooth}
+
+.ks{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e9e9e9;border-radius:12px;padding:8px 8px 8px 12px;font-size:15px;font-weight:500}
+.ks>span{flex:none}
+.ks .seg{flex:1}
+.quick{display:flex;align-items:center;gap:10px;background:#eef7e6;border:1px solid #cfe6bb;border-radius:12px;padding:10px 10px 10px 12px;margin-top:8px}
+.quick b{display:block;font-size:14px;color:#2f6d0c}
+.quick span{font-size:12px;color:#5a7a45;line-height:15px;display:block}
+.quick button{flex:none;height:44px;padding:0 14px;border:none;border-radius:10px;background:var(--green);color:#fff;font:600 14px Roboto,Arial,sans-serif;cursor:pointer}
+.sec-t{font-size:12px;font-weight:700;color:#777;text-transform:uppercase;letter-spacing:.4px;margin:16px 4px 7px}
+
+.it{background:#fff;border:1px solid #e9e9e9;border-left:4px solid #dcdcdc;border-radius:12px;padding:8px 8px 8px 10px;margin-bottom:8px;transition:border-color .15s}
+.it.is-done{border-left-color:#5fa81e}
+.it.is-fail{border-left-color:var(--red);background:#fffafa}
+.it.is-miss,.ks.is-miss{border-color:var(--red);box-shadow:0 0 0 2px rgba(232,65,44,.14)}
+.flash{animation:fl .9s}
+@keyframes fl{0%,60%{box-shadow:0 0 0 4px rgba(232,65,44,.35)}100%{box-shadow:0 0 0 2px rgba(232,65,44,.14)}}
+.it-h{display:flex;align-items:center;gap:8px;min-height:44px}
+.it-l{flex:1;font-size:15px;font-weight:500;line-height:19px}
+.req{font-style:normal;color:var(--red)}
+
+/* nút chọn 2 trạng thái: cao 44px, có biểu tượng ✓/✕ + chữ + màu */
+.seg{display:flex;background:#efefef;border-radius:10px;padding:3px;gap:3px;flex:none}
+.seg button{border:none;background:transparent;border-radius:8px;height:44px;min-width:70px;padding:0 10px;font:500 14px Roboto,Arial,sans-serif;color:#555;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.seg button i{font-style:normal;font-size:12px;opacity:.45}
+.seg button.on{background:#5fa81e;color:#fff;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg button.on.neg{background:var(--red)}
+.seg button.on i{opacity:1}
+.seg.wide{margin-top:2px}
+.seg.wide button{flex:1}
+.seg.wide button:last-child{flex:.6}
+.seg.ks3 button{flex:1;min-width:0}
+.seg.ks3 button.on{background:var(--or)}
+
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.chips button{border:1.5px solid #dcdcdc;background:#fff;border-radius:22px;height:44px;padding:0 14px;font:14.5px Roboto,Arial,sans-serif;color:#444;cursor:pointer}
+.chips button.on{border-color:var(--or);background:var(--or);color:#fff;font-weight:600}
+.chips.sug{margin-top:6px}
+.chips.sug button{height:36px;font-size:13.5px;border-style:dashed}
+.cap{font-size:13.5px;color:#777;margin-right:2px}
+.f-inp{width:100%;height:46px;border:1.5px solid #dcdcdc;border-radius:10px;padding:0 12px;font:16px Roboto,Arial,sans-serif;outline:none;margin-top:8px;background:#fff;color:var(--txt)}
+textarea.f-inp{height:auto;padding:10px 12px;resize:none}
+.f-inp:focus{border-color:var(--or);box-shadow:0 0 0 3px rgba(240,84,35,.12)}
+.f-bad{border-color:#f4b3aa;background:#fff7f6}
+.f-unit{position:relative}
+.f-unit .f-inp{padding-right:54px}
+.f-unit span{position:absolute;right:12px;top:calc(50% + 4px);transform:translateY(-50%);font-size:13px;color:#888}
+.f-unit.neg .f-inp{padding-left:30px}
+.f-unit.neg b{position:absolute;left:12px;top:calc(50% + 4px);transform:translateY(-50%);font-size:18px;color:#444}
+.f-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.f-row .cap{flex:none;width:104px}
+.f-row .f-inp{margin-top:0}
+.f-row>.f-unit,.f-row>.f-inp{flex:1;min-width:0}
+.f-row .f-unit span{top:50%}
+.f-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+.step{display:flex;align-items:center;gap:8px;margin-top:8px}
+.step .cap{flex:1}
+.step button{width:46px;height:46px;border-radius:50%;border:1.5px solid #dcdcdc;background:#fff;font-size:22px;color:var(--or);cursor:pointer}
+.step button:active{background:#fff1eb}
+.step output{min-width:34px;text-align:center;font-size:18px;font-weight:700}
+.step .u{font-size:13px;color:#888}
+.add-opt{width:100%;height:46px;border:1.5px dashed #cfcfcf;border-radius:12px;background:transparent;font:500 14.5px Roboto,Arial,sans-serif;color:#555;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 12px;margin-bottom:8px}
+.add-opt b{color:var(--or);font-size:18px}
+.add-opt small{margin-left:auto;color:#aaa;font-weight:400;font-size:12px}
+
+.sh-foot{padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e6e6e6;background:#fff}
+.b-main{width:100%;height:52px;border:none;background:var(--green);color:#fff;border-radius:14px;font:700 16px Roboto,Arial,sans-serif;cursor:pointer}
+.b-main.wait{background:#fff;color:#a86b00;border:1.5px solid #f0b429;font-weight:600;font-size:15px}
+.toast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,20px);background:rgba(30,30,30,.94);color:#fff;font-size:14px;padding:10px 14px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none;width:max-content;max-width:92%;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:none;color:#ffd166;font:700 14px Roboto,Arial,sans-serif;margin-left:10px;cursor:pointer;padding:6px 2px}
 </style>
+
 </head>
 <body>
 <div class="phone">
@@ -126,112 +246,210 @@ textarea{width:100%;border:1.5px solid var(--bd);border-radius:7px;font:inherit;
       <div class="row"><label>Phần tử lỗi</label><div class="ctl"><input class="inp" value="SGH666379" style="height:40px"></div></div>
       <div class="row"><label>NS được kiểm soát<span class="req">*</span></label><div class="ctl"><input class="inp" value="phuongnam.AnNP1@fpt.net" style="height:42px;font-size:14px"></div></div>
 
-      <!-- GHI CHÚ: KS dịch vụ -->
-      <div class="row" style="margin-bottom:6px"><span class="lbl">Ghi chú</span></div>
-      <div class="group" style="margin-right:0">
-        <div class="ghead">KS dịch vụ</div>
-
-        <div class="item"><div class="lbl">Loại KS<span class="req">*</span></div>
-          <div class="ctl radios v">
-            <label class="radio s"><input type="radio" name="loaiks" checked><i></i>KS TKM</label>
-            <label class="radio s"><input type="radio" name="loaiks"><i></i>KS BT</label>
-            <label class="radio s"><input type="radio" name="loaiks"><i></i>KS CDD</label></div></div>
-
-        <div class="sec">Tư vấn bán hàng</div>
-
-        <div class="item"><div class="lbl">Thông tin khách hàng<span class="req">*</span></div>
-          <div class="ctl"><div class="radios h" data-fail="Sai" data-target="ttkh_err">
-            <label class="radio"><input type="radio" name="ttkh" value="Đúng" checked><i></i>Đúng</label>
-            <label class="radio"><input type="radio" name="ttkh" value="Sai"><i></i>Sai</label></div>
-            <div class="sub one"><input class="inp" id="ttkh_err" placeholder="Ghi rõ nội dung sai" disabled></div></div></div>
-
-        <div class="item"><div class="lbl">Tư vấn bán hàng<span class="req">*</span></div>
-          <div class="ctl"><div class="radios h" data-fail="Sai" data-target="tvbh_err">
-            <label class="radio"><input type="radio" name="tvbh" value="Đúng" checked><i></i>Đúng</label>
-            <label class="radio"><input type="radio" name="tvbh" value="Sai"><i></i>Sai</label></div>
-            <div class="sub one"><input class="inp" id="tvbh_err" placeholder="KH thắc mắc điểm nào" disabled></div></div></div>
-
-        <div class="item"><div class="lbl">Thu tiền<span class="req">*</span></div>
-          <div class="ctl"><div class="sub one" style="margin-top:0">
-            <div class="unit"><input class="inp" type="number" placeholder="Số tiền"><span>K</span></div>
-            <div class="selw"><select class="sel"><option value="">-- Hình thức thu --</option><option>KH tự TT trả trước</option><option>KH tự TT trả sau</option><option>Đã đóng cho NV</option></select></div>
-          </div></div></div>
-
-        <div class="sec">Đánh giá CLDV sau TK/BT</div>
-
-        <div class="item"><div class="lbl">Mô hình nhà KH<span class="req">*</span></div>
-          <div class="ctl"><div class="sub one" style="margin-top:0">
-            <div class="selw"><select class="sel"><option value="">-- Nhà cấp --</option><option>Nhà cấp 1</option><option>Nhà cấp 2</option><option>Nhà cấp 3</option><option>Nhà cấp 4</option></select></div>
-            <input class="inp" placeholder="Modem đặt tại (vị trí)">
-            <div class="unit"><input class="inp" type="number" placeholder="KH sử dụng"><span>thiết bị</span></div>
-          </div></div></div>
-
-        <div class="item"><div class="lbl">Lắp đặt thiết bị đầu cuối</div>
-          <div class="ctl"><input class="inp" placeholder="Thiết bị lắp đặt">
-            <div class="radios v" style="padding-bottom:0">
-              <label class="radio s"><input type="radio" name="ldtb" checked><i></i>KH yêu cầu</label>
-              <label class="radio s"><input type="radio" name="ldtb"><i></i>KTV đã tư vấn</label></div></div></div>
-
-        <div class="item"><div class="lbl">Vùng phủ<span class="req">*</span></div>
-          <div class="ctl"><div class="radios v" data-fail="Không đảm bảo" data-target="vp_err">
-            <label class="radio s"><input type="radio" name="vp" value="Đảm bảo" checked><i></i>Đảm bảo</label>
-            <label class="radio s"><input type="radio" name="vp" value="Không đảm bảo"><i></i>Không đảm bảo</label></div>
-            <div class="sub one"><input class="inp" id="vp_err" placeholder="Vị trí yếu, khoảng cách" disabled></div></div></div>
-
-        <div class="item"><div class="lbl">Tốc độ gói cước<span class="req">*</span></div>
-          <div class="ctl"><div class="unit"><input class="inp" type="number" step="0.1" placeholder="Tốc độ đo"><span>Mbps</span></div>
-            <div class="radios h" style="margin-top:4px">
-              <label class="radio"><input type="radio" name="td" checked><i></i>OK</label>
-              <label class="radio"><input type="radio" name="td"><i></i>Không đạt</label></div></div></div>
-
-        <div class="item"><div class="lbl">Công suất thu<span class="req">*</span></div>
-          <div class="ctl"><div class="unit"><input class="inp" type="number" step="0.01" placeholder="VD: -18.5"><span>dBm</span></div></div></div>
-
-        <div class="sec">Khác</div>
-
-        <div class="item"><div class="lbl">Hi FPT<span class="req">*</span></div>
-          <div class="ctl radios v">
-            <label class="radio s"><input type="radio" name="hifpt" checked><i></i>Đã cài, đã hướng dẫn</label>
-            <label class="radio s"><input type="radio" name="hifpt"><i></i>Chưa</label></div></div>
-
-        <div class="item"><div class="lbl">Vật tư sử dụng</div>
-          <div class="ctl"><div class="sub one" style="margin-top:0"><input class="inp" placeholder="Modem (loại)"></div>
-            <div class="sub">
-              <div class="unit"><input class="inp" type="number" placeholder="Cáp"><span>core</span></div>
-              <div class="unit"><input class="inp" type="number" placeholder="Dài"><span>m</span></div>
-              <input class="inp" type="number" placeholder="Số FC">
-              <input class="inp" placeholder="Nguồn">
-            </div></div></div>
-
-        <div class="item"><div class="lbl">Kỹ thuật thi công<span class="req">*</span></div>
-          <div class="ctl"><div class="radios h" data-fail="Chưa đạt" data-target="ktt_err">
-            <label class="radio"><input type="radio" name="ktt" value="OK" checked><i></i>OK</label>
-            <label class="radio"><input type="radio" name="ktt" value="Chưa đạt"><i></i>Chưa đạt</label></div>
-            <div class="sub one"><input class="inp" id="ktt_err" placeholder="Ghi rõ điểm chưa đạt" disabled></div></div></div>
-
-        <div class="item"><div class="lbl">Lỗi NC ghi nhận<span class="req">*</span></div>
-          <div class="ctl"><div class="radios h" data-fail="Có" data-target="nc_err">
-            <label class="radio"><input type="radio" name="nc" value="Không" checked><i></i>Không</label>
-            <label class="radio"><input type="radio" name="nc" value="Có"><i></i>Có</label></div>
-            <div class="sub one"><textarea id="nc_err" placeholder="Ghi lỗi NC (khi chọn Có)…" disabled></textarea></div></div></div>
+            <!-- GHI CHÚ: ô tóm tắt, chạm để mở popup -->
+      <div class="row" style="margin-bottom:6px"><span class="lbl">Ghi chú<span class="req">*</span></span></div>
+      <div class="note-tile empty" id="noteTile" onclick="openSheet()" role="button" tabindex="0">
+        <div class="nt-empty">
+          <div class="nt-ico">✎</div>
+          <div><b id="ntT">Nhập ghi chú KS dịch vụ</b><span id="ntS">Tư vấn BH · Chất lượng DV · Khác</span></div>
+          <div class="nt-arrow">›</div>
+        </div>
+        <div class="nt-full">
+          <div class="nt-top">
+            <span class="nt-ks" id="ntKs">KS TKM</span>
+            <span class="nt-prog" id="ntProg"></span>
+            
+            <span class="nt-edit">Sửa ›</span>
+          </div>
+          
+          
+        </div>
       </div>
+      <textarea id="ghiChu" name="ghiChu" hidden></textarea>
 
-      <div class="row" style="align-items:flex-start;margin-top:14px"><span class="lbl">Đính kèm ảnh</span>
+<div class="row" style="align-items:flex-start;margin-top:14px"><span class="lbl">Đính kèm ảnh</span>
         <div class="ctl"><label class="attach"><input type="file" accept="image/*" multiple hidden>
           <svg viewBox="0 0 24 24" fill="#6f6f6f"><path d="M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z"/></svg></label></div></div>
     </div>
     <button class="btn" type="submit">Hoàn<br>thành</button>
   </form>
 </div>
+
+<!-- ===== POPUP (bottom sheet) – bản tối ưu thao tác ===== -->
+<div class="ov" id="ov" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheet">
+    <div class="sh-handle"></div>
+    <div class="sh-head">
+      <div class="sh-title">Ghi chú KS dịch vụ<small id="shCount"></small></div>
+      <button type="button" class="sh-x" onclick="closeSheet()" aria-label="Đóng">✕</button>
+    </div>
+    <div class="sh-bar"><i id="shBar"></i></div>
+    <div class="nav" id="nav"></div>
+    <div class="sh-body" id="shBody"></div>
+    <div class="sh-foot">
+      <button type="button" class="b-main" id="bSave" onclick="saveOrJump()">Lưu ghi chú</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
 <script>
-document.querySelectorAll('.radios[data-target]').forEach(function(g){
-  var t=document.getElementById(g.dataset.target);
-  g.addEventListener('change',function(e){
-    var on=e.target.value===g.dataset.fail;
-    t.disabled=!on; if(!on)t.value=''; else t.focus();
-  });
-});
-function submitForm(e){e.preventDefault();alert('Prototype – chưa kết nối API');return false;}
+/* ---------- Cấu hình nội dung ghi chú (lấy từ mẫu nghiệp vụ) ---------- */
+const LOAIKS=['KS TKM','KS BT','KS CDD'];
+const SECS=[
+ {id:'tv',name:'Tư vấn BH',title:'Tư vấn bán hàng',head:'Tư vấn bán hàng:',items:[
+  {id:'ttkh',label:'Thông tin khách hàng',req:1,parts:[{t:'seg',k:'v',o:['Đúng','Sai'],fail:'Sai',d:'Ghi rõ nội dung sai'}],
+   fmt:s=>s.v+(s.v==='Sai'?' ('+s.v_d+')':'')},
+  {id:'tvbh',label:'Tư vấn bán hàng',req:1,parts:[{t:'seg',k:'v',o:['Đúng','Sai'],fail:'Sai',d:'KH thắc mắc điểm nào'}],
+   fmt:s=>s.v+(s.v==='Sai'?' ('+s.v_d+')':'')},
+  {id:'thu',label:'Thu tiền',req:1,parts:[{t:'num',k:'tien',ph:'',u:'K'},{t:'chips',k:'ht',o:['KH tự tt trả trước','KH tự tt trả sau','đã đóng cho NV']}],
+   fmt:s=>(s.tien||'...')+'K, '+(s.ht||'...')}
+ ]},
+ {id:'cl',name:'Chất lượng DV',title:'Đánh giá chất lượng dịch vụ sau TK/BT',head:'Đánh giá chất lượng dịch vụ sau TK/BT:',items:[
+  {id:'mh',label:'Mô hình nhà KH',req:1,parts:[
+    {t:'text',k:'cap',cap:'Nhà cấp',ph:''},
+    {t:'text',k:'modem',cap:'Modem đặt tại',ph:''},
+    {t:'step',k:'tb',cap:'KH sử dụng',u:'thiết bị'}],
+   fmt:s=>'nhà cấp '+s.cap+', modem đặt '+s.modem+', KH sd '+s.tb+' tbi'},
+  {id:'ld',label:'Lắp đặt thiết bị đầu cuối',req:1,parts:[{t:'text',k:'tbi',ph:''},{t:'chips',k:'ng',o:['KH yêu cầu','KTV đã tư vấn']}],
+   fmt:s=>(s.tbi||'...')+(s.ng?' ('+s.ng+')':'')},
+  {id:'vp',label:'Vùng phủ',req:1,parts:[{t:'seg',k:'v',wide:1,o:['Đảm bảo','Không đảm bảo'],fail:'Không đảm bảo',d:'Vị trí yếu, khoảng cách'}],
+   fmt:s=>s.v+(s.v_d?' ('+s.v_d+')':'')},
+  {id:'td',label:'Tốc độ gói cước',req:1,parts:[{t:'seg',k:'v',o:['OK','Không đạt'],fail:'Không đạt'},{t:'num',k:'mbps',ph:'',u:'Mbps'}],
+   fmt:s=>s.mbps+' Mbps '+s.v},
+  {id:'cs',label:'Công suất thu',req:1,parts:[{t:'num',k:'dbm',ph:'',u:'dBm',neg:1}],
+   fmt:s=>'-'+s.dbm+' dBm'}
+ ]},
+ {id:'kh',name:'Hi FPT → NC',title:'Hi FPT · Vật tư sử dụng · Kỹ thuật thi công · Lỗi NC',items:[
+  {id:'hi',label:'Hi FPT',req:1,top:1,parts:[{t:'seg',k:'v',wide:1,o:['Đã cài, đã hướng dẫn','Chưa'],fail:'Chưa'}],
+   fmt:s=>s.v},
+  {id:'vt',label:'Vật tư sử dụng',req:1,top:1,parts:[{t:'row',cap:'Modem',f:[{t:'text',k:'modem',ph:''}]},{t:'row',cap:'Cáp',f:[{t:'num',k:'core',ph:'',u:'core'},{t:'num',k:'m',ph:'',u:'m'}]},{t:'row',cap:'FC',f:[{t:'text',k:'fc',ph:''}]},{t:'row',cap:'Nguồn',f:[{t:'text',k:'nguon',ph:''}]}],
+   fmt:s=>'modem '+(s.modem||'...')+', cáp '+(s.core||'..')+' core: '+(s.m||'..')+'m, fc: '+(s.fc||'..')+', nguồn '+(s.nguon||'...')},
+  {id:'kt',label:'Kỹ thuật thi công',req:1,top:1,parts:[{t:'seg',k:'v',o:['OK','Chưa đạt'],fail:'Chưa đạt',d:'Ghi rõ'}],
+   fmt:s=>s.v+(s.v_d?' ('+s.v_d+')':'')},
+  {id:'nc',label:'Lỗi NC ghi nhận',req:1,top:1,parts:[{t:'seg',k:'v',o:['Không','Có'],fail:'Có',d:'Ghi lỗi NC…',area:1}],
+   fmt:s=>s.v==='Có'?s.v_d:'không ghi nhận'}
+ ]}
+];
+const ALL=SECS.flatMap(t=>t.items), REQ=ALL.filter(i=>i.req), BY={};ALL.forEach(i=>BY[i.id]=i);
+let st={loaiks:''}; ALL.forEach(i=>st[i.id]={});
+let opened={}, tried=false, saved=false, undoSnap=null;
+const $=id=>document.getElementById(id);
+
+/* ---------- Trạng thái ---------- */
+function esc(x){return String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function flat(it){return it.parts.flatMap(p=>(p.t==='grid'||p.t==='row')?p.f:[p])}
+function done(it){const s=st[it.id];return flat(it).every(p=>{
+  if(p.t==='seg') return s[p.k] && (!(p.d && s[p.k]===p.fail) || (s[p.k+'_d']||'').trim());
+  return String(s[p.k]??'').trim()!=='';});}
+function touched(it){return Object.values(st[it.id]).some(v=>String(v??'').trim()!=='')}
+function failed(it){const s=st[it.id];return it.parts.some(p=>p.t==='seg'&&p.fail&&s[p.k]===p.fail)}
+function nDone(){return REQ.filter(done).length+(st.loaiks?1:0)}
+const NREQ=REQ.length+1;
+function segLeft(){return ALL.some(it=>it.parts.some(p=>p.t==='seg'&&!st[it.id][p.k]))}
+
+/* ---------- Render ---------- */
+function segHTML(it,p){const s=st[it.id];
+  return `<div class="seg ${p.wide?'wide':''}">${p.o.map((o,j)=>`<button type="button" class="${s[p.k]===o?(j?'on neg':'on'):''}" onclick="pick('${it.id}','${p.k}',${j})"><i>${j?'✕':'✓'}</i>${o}</button>`).join('')}</div>`}
+function detailHTML(it,p){const s=st[it.id];if(!(p.d&&s[p.k]===p.fail))return '';
+  return p.area?`<textarea class="f-inp f-bad" rows="3" placeholder="${p.d}" oninput="setv('${it.id}','${p.k}_d',this.value)">${esc(s[p.k+'_d'])}</textarea>`
+               :`<input class="f-inp f-bad" enterkeyhint="next" placeholder="${p.d}" value="${esc(s[p.k+'_d'])}" oninput="setv('${it.id}','${p.k}_d',this.value)">`}
+function field(it,p){const s=st[it.id],v=esc(s[p.k]);
+  if(p.t==='num') return `<div class="f-unit ${p.neg?'neg':''}">${p.neg?'<b>−</b>':''}<input class="f-inp" type="text" inputmode="decimal" enterkeyhint="next" placeholder="${p.ph}" value="${v}" oninput="this.value=this.value.replace(/[^0-9.,]/g,'').replace(',','.');setv('${it.id}','${p.k}',this.value)"><span>${p.u}</span></div>`;
+  if(p.t==='text') return (p.cap?`<label class="f-row"><span class="cap">${p.cap}</span>`:'')+`<input class="f-inp" enterkeyhint="next" placeholder="${p.ph}" value="${v}" oninput="setv('${it.id}','${p.k}',this.value)">`+(p.cap?'</label>':'')+
+    (p.sug?`<div class="chips sug">${p.sug.map(o=>`<button type="button" class="${s[p.k]===o?'on':''}" onclick="pickv('${it.id}','${p.k}','${o}')">${o}</button>`).join('')}</div>`:'');
+  if(p.t==='chips') return `<div class="chips">${p.cap?`<span class="cap">${p.cap}</span>`:''}${p.o.map(o=>`<button type="button" class="${s[p.k]===o?'on':''}" onclick="pickv('${it.id}','${p.k}','${o}')">${o}</button>`).join('')}</div>`;
+  if(p.t==='step') return `<div class="step"><span class="cap">${p.cap}</span><button type="button" onclick="stepv('${it.id}','${p.k}',-1)" aria-label="Giảm">−</button><output>${v||'–'}</output><button type="button" onclick="stepv('${it.id}','${p.k}',1)" aria-label="Tăng">+</button><span class="u">${p.u}</span></div>`;
+  if(p.t==='seg') return segHTML(it,p)+detailHTML(it,p);
+  if(p.t==='grid') return `<div class="f-grid">${p.f.map(q=>field(it,q)).join('')}</div>`;
+  if(p.t==='row') return `<div class="f-row"><span class="cap">${p.cap}</span>${p.f.map(q=>field(it,q)).join('')}</div>`;}
+function itemHTML(it){
+  const inl=it.parts.find(p=>p.t==='seg'&&!p.wide), miss=tried&&it.req&&!done(it);
+  return `<div class="it ${failed(it)?'is-fail':''} ${miss?'is-miss':''} ${done(it)&&it.req?'is-done':''}" id="it_${it.id}">
+    <div class="it-h"><span class="it-l">${it.label}${it.req?'<i class="req">*</i>':''}</span>${inl?segHTML(it,inl):''}</div>
+    ${inl?detailHTML(it,inl):''}${it.parts.filter(p=>p!==inl).map(p=>field(it,p)).join('')}</div>`}
+function renderAll(){
+  $('shBody').innerHTML=
+   `<div class="ks ${tried&&!st.loaiks?'is-miss':''}" id="ksBox"><span>Loại KS<i class="req">*</i></span><div class="seg ks3">${LOAIKS.map(o=>`<button type="button" class="${st.loaiks===o?'on':''}" onclick="setKs('${o}')">${o.replace('KS ','')}</button>`).join('')}</div></div>
+    <div class="quick" id="quick"><div><b>Không phát hiện lỗi?</b><span>Chọn sẵn Đúng / Đạt / OK cho mọi mục, chỉ sửa mục có lỗi.</span></div><button type="button" onclick="allPass()">Tất cả đạt</button></div>`+
+   SECS.map(s=>`<div class="sec-t" id="sec_${s.id}">${s.title}</div>`+s.items.map(itemHTML).join('')).join('');
+  upd();}
+function refresh(id){const el=$('it_'+id);if(el)el.outerHTML=itemHTML(BY[id]);upd()}
+function upd(){const d=nDone(),left=NREQ-d;
+  $('shCount').textContent=left?('Đã nhập '+d+'/'+NREQ+' mục bắt buộc'):'Đã nhập đủ – sẵn sàng lưu';
+  $('shBar').style.width=(d/NREQ*100)+'%';
+  $('nav').innerHTML=SECS.map(s=>{const r=s.items.filter(x=>x.req),k=r.filter(done).length;
+    return `<button type="button" data-s="${s.id}" onclick="jump('sec_${s.id}')">${s.name}<em class="${k===r.length?'ok':(tried?'bad':'')}">${k===r.length?'✓':k+'/'+r.length}</em></button>`}).join('');
+  spy();
+  const b=$('bSave');b.textContent=left?('Còn '+left+' mục – chạm để tới mục thiếu'):'Lưu ghi chú';b.classList.toggle('wait',!!left);
+  const q=$('quick');if(q)q.style.display=segLeft()?'':'none';
+  ALL.forEach(it=>{const el=$('it_'+it.id);if(!el||!el.classList.contains('it'))return;
+    el.classList.toggle('is-done',!!(done(it)&&it.req));el.classList.toggle('is-miss',!!(tried&&it.req&&!done(it)));});
+  const k=$('ksBox');if(k)k.classList.toggle('is-miss',tried&&!st.loaiks);
+  drawTile();}
+
+/* ---------- Thao tác ---------- */
+function setKs(o){st.loaiks=o;document.querySelectorAll('.ks3 button').forEach(b=>b.classList.toggle('on','KS '+b.textContent===o));upd()}
+function setv(id,k,v){st[id][k]=v;upd()}
+function pickv(id,k,v){st[id][k]=st[id][k]===v?'':v;refresh(id);advance(id)}
+function stepv(id,k,d){const n=Math.max(0,(parseInt(st[id][k])||0)+d);st[id][k]=n?String(n):'';refresh(id)}
+function pick(id,k,j){const it=BY[id],p=it.parts.find(x=>x.k===k&&x.t==='seg');st[id][k]=p.o[j];if(p.o[j]!==p.fail)delete st[id][k+'_d'];
+  refresh(id);
+  if(p.d&&p.o[j]===p.fail){const f=$('it_'+id).querySelector('.f-bad');if(f)f.focus({preventScroll:false})}
+  else advance(id)}
+/* Sau khi trả lời xong 1 mục: tự cuộn tới mục kế tiếp nếu nó đang bị khuất */
+function advance(id){if(!done(BY[id]))return;const i=ALL.findIndex(x=>x.id===id),nx=ALL.slice(i+1).find(x=>x.req&&!done(x));if(!nx)return;
+  const el=$('it_'+nx.id),b=$('shBody'),r=el.getBoundingClientRect(),br=b.getBoundingClientRect();
+  if(r.bottom>br.bottom-8)b.scrollBy({top:r.bottom-br.bottom+16,behavior:'smooth'})}
+function focusIn(id){const f=$('it_'+id).querySelector('.f-inp');if(f)f.focus()}
+function allPass(){undoSnap=JSON.stringify(st);
+  ALL.forEach(it=>it.parts.forEach(p=>{if(p.t==='seg'&&!st[it.id][p.k])st[it.id][p.k]=p.o[0]}));
+  renderAll();toast('Đã chọn Đạt cho các mục chưa đánh giá','Hoàn tác',()=>{st=JSON.parse(undoSnap);renderAll()})}
+function jump(id,flash){const el=$(id),b=$('shBody');b.scrollTo({top:el.offsetTop-6,behavior:'smooth'});
+  if(flash){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}
+function spy(){const b=$('shBody');let cur=SECS[0].id;SECS.forEach(s=>{const e=$('sec_'+s.id);if(e&&e.offsetTop-30<=b.scrollTop)cur=s.id});
+  if(b.scrollTop+b.clientHeight>=b.scrollHeight-4)cur=SECS[SECS.length-1].id;
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.s===cur))}
+function saveOrJump(){
+  if(nDone()<NREQ){tried=true;upd();
+    if(!st.loaiks){jump('ksBox',1);return}
+    jump('it_'+REQ.find(i=>!done(i)).id,1);return}
+  save();closeSheet()}
+
+/* ---------- Ghép nội dung ghi chú (đúng format mẫu) ---------- */
+function compose(){const L=[st.loaiks+'.'];
+  SECS.forEach(t=>{if(t.head)L.push(t.head);
+    t.items.forEach(it=>{L.push((it.top?'':'- ')+it.label+': '+it.fmt(st[it.id]))})});
+  return L.join('\n')}
+function save(){$('ghiChu').value=compose();saved=true;drawTile()}
+function drawTile(){const tile=$('noteTile'),d=nDone(),any=d>0||ALL.some(touched);
+  tile.classList.remove('empty','draft','miss');
+  if(saved&&d===NREQ){const f=ALL.filter(failed);$('ntKs').textContent=st.loaiks;
+    
+    const J=ALL.filter(i=>i.parts.some(p=>p.t==='seg'&&p.fail)).length;
+    $('ntProg').innerHTML=`<b class="ok">✓ ${J-f.length} đạt</b> <b class="${f.length?'bad':'zero'}">✕ ${f.length} không đạt</b>`;
+    $('ghiChu').value=compose();return}
+  saved=false;$('ghiChu').value='';
+  if(any){tile.classList.add('empty','draft');$('ntT').textContent='Tiếp tục nhập ghi chú';$('ntS').textContent='Đang nhập dở · '+d+'/'+NREQ+' mục bắt buộc';}
+  else{tile.classList.add('empty');$('ntT').textContent='Nhập ghi chú KS dịch vụ';$('ntS').textContent='Tư vấn BH · Chất lượng DV · Khác';}}
+
+/* ---------- Mở/đóng popup ---------- */
+function openSheet(){$('ov').classList.add('show');document.body.style.overflow='hidden';renderAll();
+  if(tried&&nDone()<NREQ)setTimeout(()=>saveOrJump(),300)}
+function closeSheet(){$('ov').classList.remove('show');document.body.style.overflow='';if(document.activeElement)document.activeElement.blur()}
+let tt;function toast(m,act,fn){const e=$('toast');e.innerHTML=esc(m)+(act?` <button type="button">${act}</button>`:'');
+  if(act)e.querySelector('button').onclick=()=>{fn();e.classList.remove('show')};
+  e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),act?5000:2200)}
+$('shBody').addEventListener('scroll',spy,{passive:true});
+/* Phím "Tiếp" trên bàn phím: nhảy sang ô nhập kế tiếp */
+$('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;e.preventDefault();
+  const a=[...$('shBody').querySelectorAll('input.f-inp')],n=a[a.indexOf(e.target)+1];n?n.focus():e.target.blur()});
+/* Khi bàn phím bật: đưa ô đang nhập vào giữa vùng nhìn */
+$('shBody').addEventListener('focusin',e=>{if(e.target.classList.contains('f-inp'))setTimeout(()=>e.target.scrollIntoView({block:'center',behavior:'smooth'}),250)});
+function submitForm(e){e.preventDefault();
+  if(!$('ghiChu').value){tried=true;const t=$('noteTile');t.classList.add('miss');t.scrollIntoView({behavior:'smooth',block:'center'});return false}
+  alert('Prototype – chưa kết nối API\n\nGhi chú gửi lên:\n'+$('ghiChu').value);return false;}
+drawTile();
 </script>
 
 </body>
