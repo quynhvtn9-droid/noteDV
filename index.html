@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triển khai – Kiểm soát dịch vụ</title>
+<style>
+:root{--or:#F05423;--bd:#cdcdcd;--gray:#e5e5e5;--txt:#2b2b2b;--red:#e8412c;--green:#5fa81e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#d9d9d9;font-family:Roboto,"Segoe UI",Arial,sans-serif;color:var(--txt);display:flex;justify-content:center}
+.phone{width:430px;min-height:100vh;background:#fff;position:relative;padding-bottom:110px}
+/* status + header */
+.top{background:var(--or);color:#fff}
+.status{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 40px;font-weight:600;font-size:16px}
+.status .r{display:flex;gap:6px;align-items:center;font-size:12px}
+.bat{background:#f9d21a;color:#000;border-radius:4px;padding:0 4px;font-weight:700}
+.hdr{height:60px;display:flex;align-items:center;padding:0 14px;gap:28px}
+.hdr h1{font-size:20px;font-weight:600;flex:1}
+.hdr svg{width:24px;height:24px;fill:#fff}
+.hdr .icons{display:flex;gap:14px}
+.hdr .icons svg{fill:#3d3d3d}
+/* card */
+.card{margin:12px 16px;border:1px solid #cfcfcf;border-radius:8px;overflow:hidden}
+.card-h{background:var(--or);color:#fff;font-weight:600;font-size:15px;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;cursor:pointer}
+.card-h svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.5;transition:.2s}
+.card.closed .card-h svg{transform:rotate(-90deg)}
+.card.closed .card-b{display:none}
+.card-b{padding:16px 10px 24px 11px}
+/* rows */
+.row{display:flex;align-items:center;margin-bottom:10px;min-height:30px}
+.row>label,.row>.lbl{width:139px;flex:none;font-size:14px;line-height:18px;padding-right:6px}
+.row .ctl{flex:1;min-width:0}
+.req{color:var(--red)}
+.inp,.sel{width:100%;height:30px;border:1.5px solid var(--bd);border-radius:7px;background:#fff;font:inherit;font-size:15px;padding:0 8px;color:var(--txt);outline:none}
+.inp::placeholder,textarea::placeholder{color:#8a8a8a}
+.inp:focus,.sel:focus,textarea:focus{border-color:var(--or)}
+.inp:disabled,textarea:disabled{background:#f4f4f4}
+.selw{position:relative}
+.sel{appearance:none;-webkit-appearance:none;padding-right:34px}
+.selw:after{content:"";position:absolute;right:7px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--or) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E") center/12px no-repeat;pointer-events:none}
+.multi{height:auto;min-height:30px;padding:4px 34px 4px 8px;line-height:26px;white-space:normal}
+.date{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F05423' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") right 8px center/16px no-repeat}
+/* radios */
+.radios{display:grid;grid-template-columns:1fr 1fr;row-gap:8px}
+.radio{display:flex;align-items:center;font-size:15px;cursor:pointer;user-select:none}
+.radio input{display:none}
+.radio i{width:20px;height:20px;border-radius:50%;border:1.5px solid #8a8a8a;margin-right:3px;position:relative;flex:none;background:#fff}
+.radio input:checked+i{border-color:var(--or)}
+.radio input:checked+i:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--or)}
+.chk{display:flex;align-items:center;gap:24px;font-size:14px;cursor:pointer;margin:6px 0 16px 3px}
+.chk input,.cb input{display:none}
+.chk i{width:19px;height:19px;border:1.5px solid #6c7a8a;border-radius:3px;display:inline-block}
+.chk input:checked+i{background:var(--or);border-color:var(--or)}
+.cbs{display:flex;align-items:center;gap:10px}
+.cb{display:flex;align-items:center;gap:8px;font-size:18px;cursor:pointer}
+.cb i{width:25px;height:25px;border:2px solid #6c7a8a;border-radius:4px;position:relative}
+.cb input:checked+i{border:3px solid var(--or)}
+.cb input:checked+i:after{content:"";position:absolute;left:5px;top:-4px;width:9px;height:17px;border:solid var(--or);border-width:0 4px 4px 0;transform:rotate(40deg)}
+/* gray group */
+.group{background:var(--gray);border-radius:8px;padding:11px 13px 10px;margin:0 12px 10px 0;position:relative}
+.group .row>label,.group .row>.lbl{width:127px}
+.plus{position:absolute;right:-12px;top:-12px;width:26px;height:26px;border-radius:50%;background:#e5e5e5;color:var(--or);font-size:22px;line-height:24px;text-align:center}
+.ghead{font-weight:600;font-size:14px;color:var(--or);padding-bottom:7px;border-bottom:1px solid #d2d2d2;margin-bottom:4px}
+.item{display:flex;padding:7px 0;border-bottom:1px dashed #c9c9c9}
+.item:last-child{border-bottom:none}
+.item .lbl{width:127px;flex:none;font-size:14px;line-height:17px;padding:5px 7px 0 0}
+.item .ctl{flex:1;min-width:0}
+.radios.h{height:29px;align-items:center}
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
+.sub.one{grid-template-columns:1fr}
+.unit{position:relative}
+.unit .inp{padding-right:30px;font-size:14px}
+.unit span{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;color:#555}
+.sub .inp{font-size:14px}
+textarea{width:100%;border:1.5px solid var(--bd);border-radius:7px;font:inherit;font-size:14px;padding:6px 8px;resize:vertical;outline:none;min-height:60px}
+.attach{width:63px;height:63px;border:1.5px dashed #c8c8c8;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.attach svg{width:30px;height:30px}
+.btn{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:125px;height:56px;background:var(--green);color:#fff;border:none;border-radius:12px;font:600 16px/20px Roboto,Arial,sans-serif;cursor:pointer}
+@media (min-width:500px){.phone{margin:20px 0;border-radius:24px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.2)}}
+.sec{font-size:13px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.3px;margin:12px 0 2px;padding:4px 8px;background:#d6d6d6;border-radius:5px}
+.radios.v{grid-template-columns:1fr;row-gap:6px;padding:4px 0}
+.radio.s{font-size:14px}
+.sub .selw .sel{font-size:14px}
+.sub3{grid-template-columns:1fr 1fr 1fr}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="top">
+    <div class="status"><span>10:48</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".5"/></svg><svg width="16" height="12" viewBox="0 0 24 18" fill="#fff"><path d="M12 18l4-4.5a6 6 0 00-8 0zM2 7.5a14.5 14.5 0 0120 0l-2.5 2.8a11 11 0 00-15 0zM6 11.4a9 9 0 0112 0L15.5 14a5.5 5.5 0 00-7 0z"/></svg><span class="bat">57</span></span></div>
+    <div class="hdr">
+      <svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>
+      <h1>Triển khai</h1>
+      <div class="icons">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6V11c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 00-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <form class="card" id="card" onsubmit="return submitForm(event)">
+    <div class="card-h" onclick="document.getElementById('card').classList.toggle('closed')">Thông tin chung
+      <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+    <div class="card-b">
+      <div class="row"><label>Loại kế hoạch</label><div class="ctl selw"><select class="sel"><option>Hàng ngày</option><option>Hàng tuần</option><option>Hàng tháng</option></select></div></div>
+      <div class="row"><label>Thời gian kiểm soát<span class="req">*</span></label><div class="ctl"><input class="inp date" value="12/2026"></div></div>
+      <div class="row"><label>Tên kế hoạch<span class="req">*</span></label><div class="ctl selw"><select class="sel"><option></option></select></div></div>
+      <div class="row" style="align-items:flex-start;margin-bottom:18px"><label style="padding-top:2px">Loại ghi nhận</label><div class="ctl radios">
+        <label class="radio"><input type="radio" name="lgn" checked><i></i>OK</label>
+        <label class="radio"><input type="radio" name="lgn"><i></i>OFI</label>
+        <label class="radio"><input type="radio" name="lgn"><i></i>OB</label>
+        <label class="radio"><input type="radio" name="lgn"><i></i>NC</label></div></div>
+
+      <div class="group">
+        <div class="plus">+</div>
+        <div class="row"><label>Nghiệp vụ<span class="req">*</span></label><div class="ctl selw"><select class="sel"><option>FAD</option></select></div></div>
+        <div class="row"><label>Hoạt động<span class="req">*</span></label><div class="ctl selw"><select class="sel"><option>Quản lý nhân sự</option></select></div></div>
+        <div class="row" style="margin-bottom:12px"><label>Checkpoint<span class="req">*</span></label><div class="ctl selw"><div class="inp multi">Đảm bảo nhân sự tuân thủ Quy trình, Quy định của Công ty</div></div></div>
+      </div>
+
+      <div class="row"><label>Loại kiểm soát</label><div class="ctl"><input class="inp" value="Dịch vụ" readonly style="height:38px"></div></div>
+      <div class="row"><label>Hình thức kiểm soát<span class="req">*</span></label><div class="ctl selw"><select class="sel"><option>XMTT/case RM</option></select></div></div>
+      <div class="row"><label>Indoor<span class="req">*</span></label><div class="ctl selw"><select class="sel"><option>Không</option><option>Có</option></select></div></div>
+      <div class="row"><label>Vật tư cáp</label><div class="ctl"><input class="inp" type="number" placeholder="0" style="height:40px"></div></div>
+      <div class="row"><label>Tiền hoà mạng</label><div class="ctl"><input class="inp" type="number" placeholder="0" style="height:40px"></div></div>
+      <div class="row"><label>Phần tử lỗi</label><div class="ctl"><input class="inp" value="SGH666379" style="height:40px"></div></div>
+      <div class="row"><label>NS được kiểm soát<span class="req">*</span></label><div class="ctl"><input class="inp" value="phuongnam.AnNP1@fpt.net" style="height:42px;font-size:14px"></div></div>
+
+      <!-- GHI CHÚ: KS dịch vụ -->
+      <div class="row" style="margin-bottom:6px"><span class="lbl">Ghi chú</span></div>
+      <div class="group" style="margin-right:0">
+        <div class="ghead">KS dịch vụ</div>
+
+        <div class="item"><div class="lbl">Loại KS<span class="req">*</span></div>
+          <div class="ctl radios v">
+            <label class="radio s"><input type="radio" name="loaiks" checked><i></i>KS TKM</label>
+            <label class="radio s"><input type="radio" name="loaiks"><i></i>KS BT</label>
+            <label class="radio s"><input type="radio" name="loaiks"><i></i>KS CDD</label></div></div>
+
+        <div class="sec">Tư vấn bán hàng</div>
+
+        <div class="item"><div class="lbl">Thông tin khách hàng<span class="req">*</span></div>
+          <div class="ctl"><div class="radios h" data-fail="Sai" data-target="ttkh_err">
+            <label class="radio"><input type="radio" name="ttkh" value="Đúng" checked><i></i>Đúng</label>
+            <label class="radio"><input type="radio" name="ttkh" value="Sai"><i></i>Sai</label></div>
+            <div class="sub one"><input class="inp" id="ttkh_err" placeholder="Ghi rõ nội dung sai" disabled></div></div></div>
+
+        <div class="item"><div class="lbl">Tư vấn bán hàng<span class="req">*</span></div>
+          <div class="ctl"><div class="radios h" data-fail="Sai" data-target="tvbh_err">
+            <label class="radio"><input type="radio" name="tvbh" value="Đúng" checked><i></i>Đúng</label>
+            <label class="radio"><input type="radio" name="tvbh" value="Sai"><i></i>Sai</label></div>
+            <div class="sub one"><input class="inp" id="tvbh_err" placeholder="KH thắc mắc điểm nào" disabled></div></div></div>
+
+        <div class="item"><div class="lbl">Thu tiền<span class="req">*</span></div>
+          <div class="ctl"><div class="sub one" style="margin-top:0">
+            <div class="unit"><input class="inp" type="number" placeholder="Số tiền"><span>K</span></div>
+            <div class="selw"><select class="sel"><option value="">-- Hình thức thu --</option><option>KH tự TT trả trước</option><option>KH tự TT trả sau</option><option>Đã đóng cho NV</option></select></div>
+          </div></div></div>
+
+        <div class="sec">Đánh giá CLDV sau TK/BT</div>
+
+        <div class="item"><div class="lbl">Mô hình nhà KH<span class="req">*</span></div>
+          <div class="ctl"><div class="sub one" style="margin-top:0">
+            <div class="selw"><select class="sel"><option value="">-- Nhà cấp --</option><option>Nhà cấp 1</option><option>Nhà cấp 2</option><option>Nhà cấp 3</option><option>Nhà cấp 4</option></select></div>
+            <input class="inp" placeholder="Modem đặt tại (vị trí)">
+            <div class="unit"><input class="inp" type="number" placeholder="KH sử dụng"><span>thiết bị</span></div>
+          </div></div></div>
+
+        <div class="item"><div class="lbl">Lắp đặt thiết bị đầu cuối</div>
+          <div class="ctl"><input class="inp" placeholder="Thiết bị lắp đặt">
+            <div class="radios v" style="padding-bottom:0">
+              <label class="radio s"><input type="radio" name="ldtb" checked><i></i>KH yêu cầu</label>
+              <label class="radio s"><input type="radio" name="ldtb"><i></i>KTV đã tư vấn</label></div></div></div>
+
+        <div class="item"><div class="lbl">Vùng phủ<span class="req">*</span></div>
+          <div class="ctl"><div class="radios v" data-fail="Không đảm bảo" data-target="vp_err">
+            <label class="radio s"><input type="radio" name="vp" value="Đảm bảo" checked><i></i>Đảm bảo</label>
+            <label class="radio s"><input type="radio" name="vp" value="Không đảm bảo"><i></i>Không đảm bảo</label></div>
+            <div class="sub one"><input class="inp" id="vp_err" placeholder="Vị trí yếu, khoảng cách" disabled></div></div></div>
+
+        <div class="item"><div class="lbl">Tốc độ gói cước<span class="req">*</span></div>
+          <div class="ctl"><div class="unit"><input class="inp" type="number" step="0.1" placeholder="Tốc độ đo"><span>Mbps</span></div>
+            <div class="radios h" style="margin-top:4px">
+              <label class="radio"><input type="radio" name="td" checked><i></i>OK</label>
+              <label class="radio"><input type="radio" name="td"><i></i>Không đạt</label></div></div></div>
+
+        <div class="item"><div class="lbl">Công suất thu<span class="req">*</span></div>
+          <div class="ctl"><div class="unit"><input class="inp" type="number" step="0.01" placeholder="VD: -18.5"><span>dBm</span></div></div></div>
+
+        <div class="sec">Khác</div>
+
+        <div class="item"><div class="lbl">Hi FPT<span class="req">*</span></div>
+          <div class="ctl radios v">
+            <label class="radio s"><input type="radio" name="hifpt" checked><i></i>Đã cài, đã hướng dẫn</label>
+            <label class="radio s"><input type="radio" name="hifpt"><i></i>Chưa</label></div></div>
+
+        <div class="item"><div class="lbl">Vật tư sử dụng</div>
+          <div class="ctl"><div class="sub one" style="margin-top:0"><input class="inp" placeholder="Modem (loại)"></div>
+            <div class="sub">
+              <div class="unit"><input class="inp" type="number" placeholder="Cáp"><span>core</span></div>
+              <div class="unit"><input class="inp" type="number" placeholder="Dài"><span>m</span></div>
+              <input class="inp" type="number" placeholder="Số FC">
+              <input class="inp" placeholder="Nguồn">
+            </div></div></div>
+
+        <div class="item"><div class="lbl">Kỹ thuật thi công<span class="req">*</span></div>
+          <div class="ctl"><div class="radios h" data-fail="Chưa đạt" data-target="ktt_err">
+            <label class="radio"><input type="radio" name="ktt" value="OK" checked><i></i>OK</label>
+            <label class="radio"><input type="radio" name="ktt" value="Chưa đạt"><i></i>Chưa đạt</label></div>
+            <div class="sub one"><input class="inp" id="ktt_err" placeholder="Ghi rõ điểm chưa đạt" disabled></div></div></div>
+
+        <div class="item"><div class="lbl">Lỗi NC ghi nhận<span class="req">*</span></div>
+          <div class="ctl"><div class="radios h" data-fail="Có" data-target="nc_err">
+            <label class="radio"><input type="radio" name="nc" value="Không" checked><i></i>Không</label>
+            <label class="radio"><input type="radio" name="nc" value="Có"><i></i>Có</label></div>
+            <div class="sub one"><textarea id="nc_err" placeholder="Ghi lỗi NC (khi chọn Có)…" disabled></textarea></div></div></div>
+      </div>
+
+      <div class="row" style="align-items:flex-start;margin-top:14px"><span class="lbl">Đính kèm ảnh</span>
+        <div class="ctl"><label class="attach"><input type="file" accept="image/*" multiple hidden>
+          <svg viewBox="0 0 24 24" fill="#6f6f6f"><path d="M19 7v2.99s-1.99.01-2 0V7h-3s.01-1.99 0-2h3V2h2v3h3v2h-3zm-3 4V8h-3V5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-8h-3zM5 19l3-4 2 3 3-4 4 5H5z"/></svg></label></div></div>
+    </div>
+    <button class="btn" type="submit">Hoàn<br>thành</button>
+  </form>
+</div>
+<script>
+document.querySelectorAll('.radios[data-target]').forEach(function(g){
+  var t=document.getElementById(g.dataset.target);
+  g.addEventListener('change',function(e){
+    var on=e.target.value===g.dataset.fail;
+    t.disabled=!on; if(!on)t.value=''; else t.focus();
+  });
+});
+function submitForm(e){e.preventDefault();alert('Prototype – chưa kết nối API');return false;}
+</script>
+
+</body>
+</html>
