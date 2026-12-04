@@ -150,6 +150,7 @@ textarea{width:100%;border:1.5px solid var(--bd);border-radius:7px;font:inherit;
 .it-h{display:flex;align-items:center;gap:8px;min-height:44px}
 .it-l{flex:1;font-size:15px;font-weight:500;line-height:19px}
 .req{font-style:normal;color:var(--red)}
+.opt{font-weight:400;font-size:12px;color:#999;margin-left:8px}
 
 /* nút chọn 2 trạng thái: cao 44px, có biểu tượng ✓/✕ + chữ + màu */
 .seg{display:flex;background:#efefef;border-radius:10px;padding:3px;gap:3px;flex:none}
@@ -328,7 +329,9 @@ const SECS=[
   {id:'kt',label:'Kỹ thuật thi công',req:1,top:1,parts:[{t:'seg',k:'v',o:['OK','Chưa đạt'],fail:'Chưa đạt',d:'Ghi rõ'}],
    fmt:s=>s.v+(s.v_d?' ('+s.v_d+')':'')},
   {id:'nc',label:'Lỗi NC ghi nhận',req:1,top:1,parts:[{t:'seg',k:'v',o:['Không','Có'],fail:'Có',d:'Ghi lỗi NC…',area:1}],
-   fmt:s=>s.v==='Có'?s.v_d:'không ghi nhận'}
+   fmt:s=>s.v==='Có'?s.v_d:'không ghi nhận'},
+  {id:'mk',label:'Mô tả khác',req:0,top:1,skipEmpty:1,parts:[{t:'area',k:'v'}],
+   fmt:s=>s.v.trim()}
  ]}
 ];
 const ALL=SECS.flatMap(t=>t.items), REQ=ALL.filter(i=>i.req), BY={};ALL.forEach(i=>BY[i.id]=i);
@@ -360,13 +363,14 @@ function field(it,p){const s=st[it.id],v=esc(s[p.k]);
     (p.sug?`<div class="chips sug">${p.sug.map(o=>`<button type="button" class="${s[p.k]===o?'on':''}" onclick="pickv('${it.id}','${p.k}','${o}')">${o}</button>`).join('')}</div>`:'');
   if(p.t==='chips') return `<div class="chips">${p.cap?`<span class="cap">${p.cap}</span>`:''}${p.o.map(o=>`<button type="button" class="${s[p.k]===o?'on':''}" onclick="pickv('${it.id}','${p.k}','${o}')">${o}</button>`).join('')}</div>`;
   if(p.t==='step') return `<div class="step"><span class="cap">${p.cap}</span><button type="button" onclick="stepv('${it.id}','${p.k}',-1)" aria-label="Giảm">−</button><output>${v||'–'}</output><button type="button" onclick="stepv('${it.id}','${p.k}',1)" aria-label="Tăng">+</button><span class="u">${p.u}</span></div>`;
+  if(p.t==='area') return `<textarea class="f-inp" rows="3" style="margin-top:0" oninput="setv('${it.id}','${p.k}',this.value)">${v}</textarea>`;
   if(p.t==='seg') return segHTML(it,p)+detailHTML(it,p);
   if(p.t==='grid') return `<div class="f-grid">${p.f.map(q=>field(it,q)).join('')}</div>`;
   if(p.t==='row') return `<div class="f-row"><span class="cap">${p.cap}</span>${p.f.map(q=>field(it,q)).join('')}</div>`;}
 function itemHTML(it){
   const inl=it.parts.find(p=>p.t==='seg'&&!p.wide), miss=tried&&it.req&&!done(it);
   return `<div class="it ${failed(it)?'is-fail':''} ${miss?'is-miss':''} ${done(it)&&it.req?'is-done':''}" id="it_${it.id}">
-    <div class="it-h"><span class="it-l">${it.label}${it.req?'<i class="req">*</i>':''}</span>${inl?segHTML(it,inl):''}</div>
+    <div class="it-h"><span class="it-l">${it.label}${it.req?'<i class="req">*</i>':'<small class="opt">không bắt buộc</small>'}</span>${inl?segHTML(it,inl):''}</div>
     ${inl?detailHTML(it,inl):''}${it.parts.filter(p=>p!==inl).map(p=>field(it,p)).join('')}</div>`}
 function renderAll(){
   $('shBody').innerHTML=
@@ -419,7 +423,7 @@ function saveOrJump(){
 /* ---------- Ghép nội dung ghi chú (đúng format mẫu) ---------- */
 function compose(){const L=[st.loaiks+'.'];
   SECS.forEach(t=>{if(t.head)L.push(t.head);
-    t.items.forEach(it=>{L.push((it.top?'':'- ')+it.label+': '+it.fmt(st[it.id]))})});
+    t.items.forEach(it=>{if(it.skipEmpty&&!touched(it))return;L.push((it.top?'':'- ')+it.label+': '+it.fmt(st[it.id]))})});
   return L.join('\n')}
 function save(){$('ghiChu').value=compose();saved=true;drawTile()}
 function drawTile(){const tile=$('noteTile'),d=nDone(),any=d>0||ALL.some(touched);
