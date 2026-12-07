@@ -318,8 +318,8 @@ const SECS=[
    fmt:s=>s.v+(s.v_d?' ('+s.v_d+')':'')},
   {id:'td',label:'Tốc độ gói cước',req:1,parts:[{t:'seg',k:'v',o:['OK','Không đạt'],fail:'Không đạt'},{t:'num',k:'mbps',ph:'',u:'Mbps'}],
    fmt:s=>s.mbps+' Mbps '+s.v},
-  {id:'cs',label:'Công suất thu',req:1,parts:[{t:'num',k:'dbm',ph:'',u:'dBm',neg:1}],
-   fmt:s=>'-'+s.dbm+' dBm'}
+  {id:'cs',label:'Công suất thu',req:1,parts:[{t:'num',k:'dbm',ph:'',u:'dBm',sign:1}],
+   fmt:s=>s.dbm+' dBm'}
  ]},
  {id:'kh',name:'Hi FPT → NC',title:'Hi FPT · Vật tư sử dụng · Kỹ thuật thi công · Lỗi NC',items:[
   {id:'hi',label:'Hi FPT',req:1,top:1,parts:[{t:'seg',k:'v',wide:1,o:['Đã cài, đã hướng dẫn','Chưa'],fail:'Chưa'}],
@@ -352,13 +352,15 @@ const NREQ=REQ.length+1;
 function segLeft(){return ALL.some(it=>it.parts.some(p=>p.t==='seg'&&!st[it.id][p.k]))}
 
 /* ---------- Render ---------- */
+/* Ô số: chỉ nhận chữ số và dấu thập phân; ô có sign cho phép tự gõ dấu +/− ở đầu */
+function numClean(v,sign){v=v.replace('−','-').replace(',','.');const m=sign?(v.match(/^[+-]/)||[''])[0]:'';return m+v.replace(/[^0-9.]/g,'')}
 function segHTML(it,p){const s=st[it.id];
   return `<div class="seg ${p.wide?'wide':''}">${p.o.map((o,j)=>`<button type="button" class="${s[p.k]===o?(j?'on neg':'on'):''}" onclick="pick('${it.id}','${p.k}',${j})"><i>${j?'✕':'✓'}</i>${o}</button>`).join('')}</div>`}
 function detailHTML(it,p){const s=st[it.id];if(!(p.d&&s[p.k]===p.fail))return '';
   return p.area?`<textarea class="f-inp f-bad" rows="3" placeholder="${p.d}" oninput="setv('${it.id}','${p.k}_d',this.value)">${esc(s[p.k+'_d'])}</textarea>`
                :`<input class="f-inp f-bad" enterkeyhint="next" placeholder="${p.d}" value="${esc(s[p.k+'_d'])}" oninput="setv('${it.id}','${p.k}_d',this.value)">`}
 function field(it,p){const s=st[it.id],v=esc(s[p.k]);
-  if(p.t==='num') return `<div class="f-unit ${p.neg?'neg':''}">${p.neg?'<b>−</b>':''}<input class="f-inp" type="text" inputmode="decimal" enterkeyhint="next" placeholder="${p.ph}" value="${v}" oninput="this.value=this.value.replace(/[^0-9.,]/g,'').replace(',','.');setv('${it.id}','${p.k}',this.value)"><span>${p.u}</span></div>`;
+  if(p.t==='num') return `<div class="f-unit ${p.neg?'neg':''}">${p.neg?'<b>−</b>':''}<input class="f-inp" type="text" inputmode="${p.sign?'text':'decimal'}" enterkeyhint="next" placeholder="${p.ph}" value="${v}" oninput="this.value=numClean(this.value,${p.sign?1:0});setv('${it.id}','${p.k}',this.value)"><span>${p.u}</span></div>`;
   if(p.t==='text') return (p.cap?`<label class="f-row"><span class="cap">${p.cap}</span>`:'')+`<input class="f-inp" enterkeyhint="next" placeholder="${p.ph}" value="${v}" oninput="setv('${it.id}','${p.k}',this.value)">`+(p.cap?'</label>':'')+
     (p.sug?`<div class="chips sug">${p.sug.map(o=>`<button type="button" class="${s[p.k]===o?'on':''}" onclick="pickv('${it.id}','${p.k}','${o}')">${o}</button>`).join('')}</div>`:'');
   if(p.t==='chips') return `<div class="chips">${p.cap?`<span class="cap">${p.cap}</span>`:''}${p.o.map(o=>`<button type="button" class="${s[p.k]===o?'on':''}" onclick="pickv('${it.id}','${p.k}','${o}')">${o}</button>`).join('')}</div>`;
